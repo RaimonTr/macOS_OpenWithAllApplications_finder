@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+._*
+
+# Compiled binaries and build artifacts
+/OpenWithAllApplications
+.build/
+build/
+*.dSYM/
+
+# Installation and recovery artifacts
+OpenWithAllApplications-install.*/
+.openwith-stage.*/
+*.log
+*.sha256
+
+# Editor temporary files
+*.swp
+*~
