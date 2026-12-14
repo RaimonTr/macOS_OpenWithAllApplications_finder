@@ -36,3 +36,10 @@ Installer revisions v1-v10 were internal development iterations.
 
 La primera versión pública incorpora la revisión v10 del instalador.
 Las revisiones v1-v10 fueron iteraciones internas de desarrollo.
+
+## Revision v11
+
+- Added ad hoc signing with hardened runtime.
+- Signature and runtime verification during installation and repair.
+- Known limitation: intermittent failure to select All Applications.
+- Functional persistence not fully validated.

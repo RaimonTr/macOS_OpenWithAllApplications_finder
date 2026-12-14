@@ -166,12 +166,15 @@ fi
 [[ $bad == 0 ]] || fail 'Preflight blocked. No installation performed.'
 if [[ "$mode" == --check ]]; then printf 'Preflight passed. No installation performed.\n'; exit 0; fi
 validate_binary() {
-    local description architectures
+    local description architectures signature
     [[ -f "$1" && ! -L "$1" && -x "$1" ]] || return 1
     description=$(file -b "$1") || return 1
     [[ "$description" == *Mach-O* && "$description" == *executable* ]] || return 1
     architectures=$(/usr/bin/lipo -archs "$1") || return 1
-    [[ " $architectures " == *" $arch "* ]]
+    [[ " $architectures " == *" $arch "* ]] || return 1
+    /usr/bin/codesign --verify --strict "$1" || return 1
+    signature=$(LC_ALL=C /usr/bin/codesign --display --verbose=2 "$1" 2>&1) || return 1
+    printf '%s\n' "$signature" | awk '/^CodeDirectory / && /flags=0x[0-9a-fA-F]+\([^)]*\)/ {flags=$0; sub(/^.*flags=0x[0-9a-fA-F]+\(/,"",flags); sub(/\).*$/,"",flags); n=split(flags,a,","); for(i=1;i<=n;i++) if(a[i]=="runtime") found=1} END {exit !found}'
 }
 confirm() { local answer; printf '%s [y/N] ' "$1"; read -r answer || fail 'No confirmation.'; [[ "$answer" == y || "$answer" == Y ]] || fail 'Cancelled.'; }
 make_plist() {
@@ -211,7 +214,8 @@ else
     stage=$audit
     sha256 "$source_file" > "$stage/source.sha256"
     /usr/bin/xcrun swiftc -O -framework AppKit -framework ApplicationServices "$source_file" -o "$stage/OpenWithAllApplications"
-    validate_binary "$stage/OpenWithAllApplications" || fail 'Compiled executable architecture or format mismatch.'
+    /usr/bin/codesign --force --sign - --options runtime "$stage/OpenWithAllApplications"
+    validate_binary "$stage/OpenWithAllApplications" || fail 'Compiled executable format, architecture, signature or hardened runtime mismatch.'
     make_plist "$stage/$label.plist"
     sha256 "$stage/OpenWithAllApplications" > "$stage/binary.sha256"
     sha256 "$stage/$label.plist" > "$stage/plist.sha256"
